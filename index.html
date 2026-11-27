@@ -26,6 +26,7 @@
       <button class="btn big primary" data-go="ai">Play vs Computer</button>
       <button class="btn big" data-go="hotseat">Two Players (same screen)</button>
       <button class="btn big" data-go="builder">Army Builder</button>
+      <button class="btn big" data-go="tutorial">Tutorial</button>
       <button class="btn big ghost" data-go="rules">How to Play</button>
     </div>
     <p class="foot muted small">An original fan-made skirmish game. Armies save in this browser.</p>
@@ -52,7 +53,8 @@
       </div>
     </div>
     <div class="setup-actions">
-      <label class="check"><input type="checkbox" id="ai-fast"> Fast computer turns</label>
+      <label class="check" id="ai-fast-row"><input type="checkbox" id="ai-fast"> Fast computer turns</label>
+      <label class="check" id="pnp-row"><input type="checkbox" id="pnp" checked> Pass-and-play: cover the board between turns and flip it to face each player</label>
       <button class="btn link" data-go="builder">Build your own army →</button>
       <button id="btn-start" class="btn big primary">Begin the dream</button>
     </div>
@@ -149,23 +151,28 @@
     <p class="small">Eye on attack: if the creature has a <b>Lucid</b> power, it triggers instead of counting as a hit. Eye on defense: always 1 block (and triggers <i>Thorns</i>).</p>
     <h3>The battlefield</h3>
     <p><b>Shrines</b> (gold rings) score points. <b>Moonpools</b> give +1 defense die. <b>Dream crystals</b> block movement except for flyers. Walkers can pass through friends but not enemies.</p>
+    <h3>Reading a figure</h3>
+    <p>Each figure stands on a block. The colored top shows its faction. The base plate shows who owns it (blue or pink). The numbers printed on the front are its stats, and the round badge in the corner is its current health. Colored badges on the right are its abilities.</p>
+    <div class="stat-legend"><span class="st atk">ATK attack dice</span><span class="st def">DEF defense dice</span><span class="st spd">SPD speed</span><span class="st rng">RNG range</span><span class="st hp">HP health</span></div>
     <h3>Abilities</h3>
-    <ul class="kwlist">
-      <li><b>Flying</b>: moves over creatures and crystal.</li>
-      <li><b>Guardian</b>: adjacent allies roll +1 defense die.</li>
-      <li><b>Inspire</b>: adjacent allies roll +1 attack die.</li>
-      <li><b>Dread</b>: adjacent enemies roll 1 fewer attack die.</li>
-      <li><b>Regrow</b>: heals 1 at the start of your turn.</li>
-      <li><b>Thorns</b>: an Eye rolled on defense against melee deals 1 damage back.</li>
-      <li><b>Keeper</b>: shrines held by this creature score double.</li>
-      <li><b>Blink</b>: teleports to any empty space within its speed.</li>
-      <li><b>Ambush</b>: may attack on the turn it is summoned.</li>
-      <li><b>Lucid</b> powers (on an attack Eye): extra hits, pierce blocks, heal, Daze (target skips its next turn), or push.</li>
-    </ul>
+    <div id="ability-legend" class="card-kw"></div>
     <h3>Armies</h3>
     <p>Armies cost up to <b>40 points</b>, with at most 14 creatures and 3 copies of any one. Build them in the Army Builder. They save in this browser, and you can export them to a file to share or back up.</p>
   </div>
 </div>
+
+<!-- PASS AND PLAY HANDOFF -->
+<div id="modal-pass" class="modal pass">
+  <div class="modal-box over">
+    <div class="muted small">Pass the device to</div>
+    <h2 id="pass-name"></h2>
+    <p id="pass-info" class="muted"></p>
+    <div class="over-btns"><button id="btn-ready" class="btn big primary">I'm ready</button></div>
+  </div>
+</div>
+
+<!-- TUTORIAL COACH -->
+<div id="coach" class="coach"></div>
 
 <!-- GAME OVER -->
 <div id="modal-over" class="modal">

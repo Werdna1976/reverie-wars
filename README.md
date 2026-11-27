@@ -5,7 +5,9 @@ A dream-themed miniatures skirmish game that runs in your browser. Summon creatu
 **Play:** https://werdna1976.github.io/reverie-wars/
 
 ## Features
-- Play against the computer (Easy or Normal) or a friend on the same screen
+- Interactive tutorial for first-time players
+- Play against the computer (Easy or Normal), or pass-and-play with a friend (the board flips to face each player)
+- Figures stand on 3D-style blocks with stats printed on the front and ability badges on the side
 - 27 creatures across 5 factions, each with cost, stats and abilities
 - 5 premade armies
 - Army builder with a 40-point budget: save in your browser, export to a file, import from a file

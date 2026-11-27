@@ -7,6 +7,7 @@
   const $ = id => document.getElementById(id);
 
   function show(name) {
+    if (name !== 'game' && typeof tut !== 'undefined' && tut.on) { tut.on = false; coach(); }
     document.querySelectorAll('.screen').forEach(s => s.classList.toggle('on', s.id === 'screen-' + name));
     if (name === 'builder') RW.Builder.render();
     if (name === 'setup') fillSetup();
@@ -44,6 +45,8 @@
     $('name-1').value = ui.mode === 'ai' ? 'The Dreamer (AI)' : 'Player 2';
     $('name-1').disabled = ui.mode === 'ai';
     $('ai-level-row').style.display = ui.mode === 'ai' ? '' : 'none';
+    $('ai-fast-row').style.display = ui.mode === 'ai' ? '' : 'none';
+    $('pnp-row').style.display = ui.mode === 'hotseat' ? '' : 'none';
     previewArmies();
   }
   function previewArmies() {
@@ -65,9 +68,12 @@
     })) };
     const errs = cfg.players.map(p => RW.validateArmy(p.army)).flat();
     if (errs.length) { alert('Army problem: ' + errs.join(' ')); return; }
+    tut.on = false; coach();
     S = G.newGame(cfg);
     ui.sel = null; ui.summon = null; ui.busy = false;
+    ui.pnp = ui.mode === 'hotseat' && $('pnp').checked;
     show('game');
+    Rn.setFlip(false);
     Rn.initBoard($('board'));
     bindBoard();
     G.startTurn(S);
@@ -77,6 +83,7 @@
   }
 
   function refresh() {
+    applyView();
     Rn.syncUnits(S, ui);
     Rn.highlights(S, ui);
     Rn.playEvents(S);
@@ -89,6 +96,23 @@
     $('btn-end').disabled = S.over || ui.busy || !human;
     $('btn-end').textContent = S.over ? 'Game over' : human ? 'End turn' : 'Opponent is thinking…';
     if (S.over) setTimeout(gameOver, 900);
+    if (tut.on) { const st = TUT[tut.step]; if (st.target) { const t = document.querySelector(st.target); if (t) t.classList.add('coach-target'); } }
+  }
+
+  function applyView() {
+    const f = !!(ui.pnp && S && S.turn === 1);
+    if (Rn.setFlip(f)) bindBoard();
+    document.querySelector('.game-grid').classList.toggle('flipped', f);
+  }
+
+  function handoff() {
+    return new Promise(res => {
+      $('pass-name').textContent = S.players[S.turn].name;
+      $('pass-name').style.color = Rn.PCOL[S.turn];
+      $('pass-info').textContent = `Round ${S.round}. Your spawn wells are on the left.`;
+      $('modal-pass').classList.add('show');
+      $('btn-ready').onclick = () => { $('modal-pass').classList.remove('show'); res(); };
+    });
   }
 
   function turnToast() {
@@ -130,6 +154,7 @@
           ui.summon = null;
           ui.sel = nu ? nu.uid : null;
           refresh();
+          if (nu) tutEvent('summon');
           return;
         }
         ui.summon = null;
@@ -142,19 +167,23 @@
           ui.busy = false;
           if (!G.findUnit(S, sel.uid)) ui.sel = null;
           refresh();
+          tutEvent('attack');
           return;
         }
         if (!u && G.moveOptions(S, sel).some(c => c.x === cell.x && c.y === cell.y)) {
+          if (!tutAllowsMove(sel, cell.x, cell.y)) { $('coach').classList.add('nudge'); setTimeout(() => $('coach').classList.remove('nudge'), 500); return; }
           ui.busy = true;
           await doMove(sel, cell.x, cell.y);
           ui.busy = false;
           refresh();
+          tutEvent('move');
           return;
         }
       }
       ui.sel = u ? u.uid : null;
       if (u) Rn.inspector(C(u.id), u);
       refresh();
+      if (u && u.owner === S.turn) tutEvent('select');
     });
     svg.addEventListener('mousemove', ev => {
       const cell = Rn.cellFromEvent(ev);
@@ -187,14 +216,17 @@
     G.endTurn(S);
     ui.busy = false; ui.sel = null; ui.summon = null;
     refresh(); turnToast();
+    if (!S.players[S.turn].ai) tutEvent('yourturn');
     maybeAI();
   }
 
-  function endTurn() {
+  async function endTurn() {
     if (!S || S.over || ui.busy || S.players[S.turn].ai) return;
     G.endTurn(S);
     ui.sel = null; ui.summon = null;
+    if (ui.pnp && !S.over) { refresh(); await handoff(); }
     refresh(); turnToast();
+    tutEvent('end');
     maybeAI();
   }
 
@@ -208,12 +240,83 @@
     $('modal-over').classList.add('show');
   }
 
+
+  // ---------- Tutorial ----------
+  const TUT = [
+    { text: '<b>Welcome to Reverie Wars.</b> Win by reaching 25 points: hold the gold <b>shrines</b> and defeat enemy creatures. You are <b style="color:#62c8ff">blue</b>, on the left. The computer is <b style="color:#ff6f91">pink</b>.', next: true },
+    { text: 'This is your <b>Gilded Stag</b>. Every figure stands on a block with its stats printed on the front: <span class="st atk">ATK</span> <span class="st def">DEF</span> <span class="st spd">SPD</span> <span class="st rng">RNG</span>. The round badge is its health. The colored badge on the right is an ability. <b>Click the Stag.</b>', wait: 'select', cells: [[2, 2]] },
+    { text: 'The dots show where it can move (any direction, up to its speed). <b>Move it next to the enemy Whisperling</b> (the pink figure).', wait: 'move', cells: [[4, 2], [4, 1], [4, 3]], gateMove: true },
+    { text: 'A red ring means an enemy is in range. <b>Click the Whisperling to attack.</b>', wait: 'attack', cells: [[5, 2]] },
+    { text: '<b>Dice.</b> You roll dark attack dice equal to ATK; the defender rolls pale defense dice equal to DEF. <b>Stars</b> are hits (Twin Star = 2), <b>Moons</b> are blocks, and the <b>Eye</b> fires the attacker\'s Lucid power. Damage = hits minus blocks. Each kill is worth 1 point.', next: true },
+    { text: 'Now bring in reinforcements. Each turn you get 6 <b>essence</b> (the purple orbs) to summon creatures from your reserve. <b>Click Dawnward Sentinel</b> in your reserve.', wait: 'pick', target: '#panel-0 .rsv[data-id="dawnward"]' },
+    { text: '<b>Click a glowing green spawn well</b> to place it.', wait: 'summon' },
+    { text: 'New creatures can move right away but can\'t attack until next turn. <b>Move the Sentinel toward a gold shrine.</b> At the start of your turn, each shrine you stand on scores its number.', wait: 'move' },
+    { text: 'See the blue shield badge on the Sentinel? That is <b>Guardian</b>: allies next to it roll +1 defense die. Hover any figure to see its full card with every ability spelled out below the board.', next: true },
+    { text: 'When you\'re done, <b>click End turn</b>. The computer then takes its turn.', wait: 'end', target: '#btn-end' },
+    { text: '<b>That\'s the whole game.</b> Keep playing this match, or open <b>Rules</b> anytime. Tip: pick a creature and watch for red rings before you move it.', done: true, wait: 'yourturn' }
+  ];
+  const tut = { on: false, step: 0 };
+
+  function startTutorial() {
+    ui.mode = 'ai';
+    S = G.newGame({ players: [
+      { name: 'Player 1', army: { name: 'Tutorial', list: ['aurora_seraph', 'dawnward', 'halo_archer', 'sunmote_choir', 'lantern_sprite', 'lantern_sprite'] } },
+      { name: 'The Dreamer (AI)', army: RW.PREMADES[1], ai: 'easy' }
+    ] });
+    ui.sel = null; ui.summon = null; ui.busy = false;
+    ui.pnp = false;
+    show('game');
+    Rn.setFlip(false);
+    Rn.initBoard($('board'));
+    bindBoard();
+    G.startTurn(S);
+    S.players[0].essence = 6;
+    const mk = (id, owner, x, y) => S.units.push({ uid: S.nextUid++, id, owner, x, y, hp: C(id).hp, moved: false, attacked: false, summoned: false, locked: false, stunned: false });
+    mk('gilded_stag', 0, 2, 2);
+    mk('whisperling', 1, 5, 2);
+    tut.on = true; tut.step = 0;
+    refresh();
+    coach();
+  }
+
+  function coach() {
+    const box = $('coach');
+    document.querySelectorAll('.coach-target').forEach(e => e.classList.remove('coach-target'));
+    ui.coachCells = null;
+    if (!tut.on) { box.classList.remove('show'); return; }
+    const st = TUT[tut.step];
+    ui.coachCells = st.cells || null;
+    box.innerHTML = `<div class="coach-step">Tutorial · ${tut.step + 1} of ${TUT.length}</div><div class="coach-text">${st.text}</div>
+      <div class="coach-btns"><button class="btn link small" id="coach-skip">${st.done ? '' : 'Skip tutorial'}</button>${st.next || st.done ? `<button class="btn primary small" id="coach-next">${st.done ? 'Finish' : 'Next'}</button>` : ''}</div>`;
+    box.classList.add('show');
+    if (st.target) { const t = document.querySelector(st.target); if (t) t.classList.add('coach-target'); }
+    Rn.highlights(S, ui);
+  }
+
+  function tutEvent(name) {
+    if (!tut.on) return;
+    const st = TUT[tut.step];
+    if (st.wait === name) { tut.step++; if (tut.step >= TUT.length) tut.on = false; }
+    coach();
+  }
+
+  function tutAllowsMove(u, x, y) {
+    if (!tut.on || !TUT[tut.step].gateMove) return true;
+    return S.units.some(e => e.owner !== u.owner && G.dist(e, { x, y }) === 1);
+  }
+
+  $('coach').addEventListener('click', e => {
+    if (e.target.id === 'coach-skip') { tut.on = false; coach(); }
+    if (e.target.id === 'coach-next') { if (TUT[tut.step].done) tut.on = false; else tut.step++; coach(); }
+  });
+
   // ---------- Wiring ----------
   document.addEventListener('click', e => {
     const t = e.target.closest('[data-go]');
     if (t) {
       const go = t.dataset.go;
-      if (go === 'ai' || go === 'hotseat') { ui.mode = go; show('setup'); }
+      if (go === 'tutorial') startTutorial();
+      else if (go === 'ai' || go === 'hotseat') { ui.mode = go; show('setup'); }
       else if (go === 'rules') $('modal-rules').classList.add('show');
       else show(go);
       document.querySelectorAll('.modal.show').forEach(m => { if (go !== 'rules') m.classList.remove('show'); });
@@ -222,7 +325,7 @@
     const r = e.target.closest('.rsv');
     if (r && S && !ui.busy) {
       const p = +r.dataset.p, idx = +r.dataset.idx;
-      if (p === S.turn && !S.players[p].ai && G.canSummon(S, p, idx)) { ui.summon = ui.summon === idx ? null : idx; ui.sel = null; refresh(); }
+      if (p === S.turn && !S.players[p].ai && G.canSummon(S, p, idx)) { ui.summon = ui.summon === idx ? null : idx; ui.sel = null; refresh(); if (ui.summon != null) tutEvent('pick'); }
       else Rn.inspector(C(r.dataset.id));
     }
   });
@@ -231,7 +334,7 @@
     if (r) Rn.inspector(C(r.dataset.id));
   });
   document.addEventListener('keydown', e => {
-    if (e.key === 'Escape') { ui.sel = null; ui.summon = null; document.querySelectorAll('.modal.show').forEach(m => m.classList.remove('show')); if (S) refresh(); }
+    if (e.key === 'Escape' && !$('modal-pass').classList.contains('show')) { ui.sel = null; ui.summon = null; document.querySelectorAll('.modal.show').forEach(m => m.classList.remove('show')); if (S) refresh(); }
   });
   $('btn-start').addEventListener('click', startGame);
   $('btn-end').addEventListener('click', endTurn);
@@ -248,6 +351,9 @@
   // Dice legend in the rules
   $('dice-legend').innerHTML = ['star', 'dstar', 'moon', 'eye'].map(f =>
     `<div class="legend-row"><div class="mini-face atkf">${RW.Dice.svg(f)}</div><div class="mini-face deff">${RW.Dice.svg(f)}</div><div>${RW.Dice.NAMES[f]}</div></div>`).join('');
+
+  // Ability legend in the rules
+  $('ability-legend').innerHTML = Object.entries(RW.KEYWORDS).map(([k, a]) => `<div class="ab" style="--kc:${a.color}"><span class="ab-ico">${Rn.iconSVG(k, '#0b0816', 22)}</span><div><div class="ab-name">${a.name}</div><div class="ab-text">${k === 'lucid' ? 'Triggers when this creature rolls an Eye while attacking: extra hits, pierce blocks, heal, Daze the target (it skips its next turn), or push it away.' : a.text}</div></div></div>`).join('');
 
   // Menu dice decoration
   const deco = $('menu-dice');
