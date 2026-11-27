@@ -163,7 +163,7 @@ RW.Game = (function () {
     const pos = from || u;
     let n = C(u.id).atk;
     n += neighbors(s, pos, o => o.owner === u.owner && o.uid !== u.uid && has(o, 'inspire')).length;
-    n -= neighbors(s, pos, o => o.owner !== u.owner && has(o, 'dread')).length;
+    n -= neighbors(s, pos, o => o.owner !== u.owner && has(o, 'unnerve')).length;
     return Math.max(1, n);
   }
 

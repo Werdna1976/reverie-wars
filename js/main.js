@@ -243,14 +243,14 @@
 
   // ---------- Tutorial ----------
   const TUT = [
-    { text: '<b>Welcome to Reverie Wars.</b> Win by reaching 25 points: hold the gold <b>shrines</b> and defeat enemy creatures. You are <b style="color:#62c8ff">blue</b>, on the left. The computer is <b style="color:#ff6f91">pink</b>.', next: true },
-    { text: 'This is your <b>Gilded Stag</b>. Every figure stands on a block with its stats printed on the front: <span class="st atk">ATK</span> <span class="st def">DEF</span> <span class="st spd">SPD</span> <span class="st rng">RNG</span>. The round badge is its health. The colored badge on the right is an ability. <b>Click the Stag.</b>', wait: 'select', cells: [[2, 2]] },
-    { text: 'The dots show where it can move (any direction, up to its speed). <b>Move it next to the enemy Whisperling</b> (the pink figure).', wait: 'move', cells: [[4, 2], [4, 1], [4, 3]], gateMove: true },
-    { text: 'A red ring means an enemy is in range. <b>Click the Whisperling to attack.</b>', wait: 'attack', cells: [[5, 2]] },
+    { text: '<b>Welcome to Reverie Wars.</b> Win by reaching 20 points: hold the gold <b>shrines</b> in the middle column (the scoring row) and defeat enemy creatures. You are <b style="color:#62c8ff">blue</b>, on the left. The computer is <b style="color:#ff6f91">pink</b>.', next: true },
+    { text: 'This is your <b>Ember Stag</b>. Every figure stands on a block with its stats printed on the front: <span class="st atk">ATK</span> <span class="st def">DEF</span> <span class="st spd">SPD</span> <span class="st rng">RNG</span>. The round badge is its health. The colored badge on the right is an ability. <b>Click the Stag.</b>', wait: 'select', cells: [[1, 1]] },
+    { text: 'The dots show where it can move (any direction, up to its speed). <b>Move it next to the enemy Whisperling</b> (the pink figure).', wait: 'move', cells: [[2, 0], [2, 1], [2, 2]], gateMove: true },
+    { text: 'A red ring means an enemy is in range. <b>Click the Whisperling to attack.</b>', wait: 'attack', cells: [[3, 1]] },
     { text: '<b>Dice.</b> You roll dark attack dice equal to ATK; the defender rolls pale defense dice equal to DEF. <b>Stars</b> are hits (Twin Star = 2), <b>Moons</b> are blocks, and the <b>Eye</b> fires the attacker\'s Lucid power. Damage = hits minus blocks. Each kill is worth 1 point.', next: true },
     { text: 'Now bring in reinforcements. Each turn you get 6 <b>essence</b> (the purple orbs) to summon creatures from your reserve. <b>Click Dawnward Sentinel</b> in your reserve.', wait: 'pick', target: '#panel-0 .rsv[data-id="dawnward"]' },
     { text: '<b>Click a glowing green spawn well</b> to place it.', wait: 'summon' },
-    { text: 'New creatures can move right away but can\'t attack until next turn. <b>Move the Sentinel toward a gold shrine.</b> At the start of your turn, each shrine you stand on scores its number.', wait: 'move' },
+    { text: 'New creatures can move right away but can\'t attack until next turn. <b>Move the Sentinel toward the gold scoring row.</b> At the start of your turn, each shrine you stand on scores its number.', wait: 'move' },
     { text: 'See the blue shield badge on the Sentinel? That is <b>Guardian</b>: allies next to it roll +1 defense die. Hover any figure to see its full card with every ability spelled out below the board.', next: true },
     { text: 'When you\'re done, <b>click End turn</b>. The computer then takes its turn.', wait: 'end', target: '#btn-end' },
     { text: '<b>That\'s the whole game.</b> Keep playing this match, or open <b>Rules</b> anytime. Tip: pick a creature and watch for red rings before you move it.', done: true, wait: 'yourturn' }
@@ -272,8 +272,8 @@
     G.startTurn(S);
     S.players[0].essence = 6;
     const mk = (id, owner, x, y) => S.units.push({ uid: S.nextUid++, id, owner, x, y, hp: C(id).hp, moved: false, attacked: false, summoned: false, locked: false, stunned: false });
-    mk('gilded_stag', 0, 2, 2);
-    mk('whisperling', 1, 5, 2);
+    mk('gilded_stag', 0, 1, 1);
+    mk('whisperling', 1, 3, 1);
     tut.on = true; tut.step = 0;
     refresh();
     coach();
