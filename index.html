@@ -1,0 +1,187 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Reverie Wars</title>
+<meta name="description" content="A dream-themed miniatures skirmish game for the browser. Play a friend or the computer.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Cinzel:wght@600;800&family=Inter:wght@400;600;700&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="css/style.css">
+</head>
+<body>
+<div class="sky-bg"></div>
+
+<!-- MENU -->
+<section id="screen-menu" class="screen">
+  <div class="menu-wrap">
+    <div class="logo">
+      <div class="logo-moon"></div>
+      <h1>Reverie Wars</h1>
+      <p class="tag-line">Summon creatures from your dreams. Hold the shrines. Wake victorious.</p>
+    </div>
+    <div id="menu-dice" class="menu-dice"></div>
+    <div class="menu-buttons">
+      <button class="btn big primary" data-go="ai">Play vs Computer</button>
+      <button class="btn big" data-go="hotseat">Two Players (same screen)</button>
+      <button class="btn big" data-go="builder">Army Builder</button>
+      <button class="btn big ghost" data-go="rules">How to Play</button>
+    </div>
+    <p class="foot muted small">An original fan-made skirmish game. Armies save in this browser.</p>
+  </div>
+</section>
+
+<!-- SETUP -->
+<section id="screen-setup" class="screen">
+  <div class="panel-wide">
+    <div class="topbar"><button class="btn ghost" data-go="menu">← Back</button><h2 id="setup-title">Setup</h2><span></span></div>
+    <div class="setup-grid">
+      <div class="setup-player p0">
+        <h3>Player 1 <small>(goes first, left side)</small></h3>
+        <label>Name <input id="name-0" value="Player 1" maxlength="24"></label>
+        <label>Army <select id="army-0"></select></label>
+        <div id="army-preview-0" class="army-preview"></div>
+      </div>
+      <div class="setup-player p1">
+        <h3>Player 2 <small>(right side)</small></h3>
+        <label>Name <input id="name-1" value="Player 2" maxlength="24"></label>
+        <label>Army <select id="army-1"></select></label>
+        <label id="ai-level-row">Difficulty <select id="ai-level"><option value="easy">Easy</option><option value="normal" selected>Normal</option></select></label>
+        <div id="army-preview-1" class="army-preview"></div>
+      </div>
+    </div>
+    <div class="setup-actions">
+      <label class="check"><input type="checkbox" id="ai-fast"> Fast computer turns</label>
+      <button class="btn link" data-go="builder">Build your own army →</button>
+      <button id="btn-start" class="btn big primary">Begin the dream</button>
+    </div>
+  </div>
+</section>
+
+<!-- BUILDER -->
+<section id="screen-builder" class="screen">
+  <div class="panel-wide">
+    <div class="topbar"><button class="btn ghost" data-go="menu">← Menu</button><h2>Army Builder</h2><button class="btn ghost" data-go="rules">Rules</button></div>
+    <div class="builder-grid">
+      <div>
+        <div id="builder-tabs" class="tabs"></div>
+        <div id="builder-catalog" class="catalog"></div>
+      </div>
+      <aside class="army-side">
+        <label class="army-name-label">Army name <input id="army-name" maxlength="40"></label>
+        <div id="army-cost" class="army-cost"></div>
+        <div class="costbar"><i id="army-costbar"></i></div>
+        <div id="army-list" class="army-list"></div>
+        <div class="army-btns">
+          <button id="btn-save" class="btn primary">Save</button>
+          <button id="btn-new" class="btn">New</button>
+          <button id="btn-export" class="btn">Export file</button>
+          <button id="btn-import" class="btn">Import file</button>
+          <input type="file" id="import-file" accept=".json,application/json" hidden>
+        </div>
+        <div id="builder-msg" class="bmsg"></div>
+        <h4>Armies</h4>
+        <div id="saved-list" class="saved-list"></div>
+      </aside>
+    </div>
+  </div>
+</section>
+
+<!-- GAME -->
+<section id="screen-game" class="screen">
+  <div class="game-top">
+    <button class="btn ghost small" data-go="menu">☰ Menu</button>
+    <div class="turn-wrap"><div id="turn-banner"></div><div id="round-info" class="muted small"></div></div>
+    <div><button class="btn ghost small" data-go="rules">Rules</button> <button id="btn-sound" class="btn ghost small">Sound</button></div>
+  </div>
+  <div class="game-grid">
+    <aside id="panel-0" class="ppanel"></aside>
+    <main class="board-col">
+      <div id="board" class="board"></div>
+      <div class="board-bar">
+        <span class="muted small">Esc to cancel selection</span>
+        <button id="btn-end" class="btn primary">End turn</button>
+      </div>
+    </main>
+    <aside id="panel-1" class="ppanel"></aside>
+  </div>
+  <div class="game-bottom">
+    <div id="inspector" class="inspector"></div>
+    <div id="log" class="log"></div>
+  </div>
+  <div id="toast" class="toast"></div>
+</section>
+
+<!-- DICE OVERLAY -->
+<div id="roll-overlay" class="roll-overlay">
+  <div class="roll-box">
+    <div class="roll-side">
+      <div class="roll-title"><span class="atk-title"></span> <small class="atk-count"></small></div>
+      <div class="dice-row atk-row"></div>
+    </div>
+    <div class="roll-side">
+      <div class="roll-title"><span class="def-title"></span> <small class="def-count"></small></div>
+      <div class="dice-row def-row"></div>
+    </div>
+    <div class="roll-result"></div>
+    <div class="muted small">click to continue</div>
+  </div>
+</div>
+
+<!-- RULES -->
+<div id="modal-rules" class="modal">
+  <div class="modal-box rules">
+    <button class="x" data-close>✕</button>
+    <h2>How to Play</h2>
+    <p><b>Goal.</b> Reach <b>25 points</b> first, or have the most points after <b>10 rounds</b>. You score by holding shrines and defeating enemy creatures.</p>
+    <h3>Your turn</h3>
+    <ol>
+      <li><b>Essence.</b> You gain 6 essence each turn (on the very first turn Player 1 gets 5 and Player 2 gets 8, to offset moving first). You can keep up to 3 unspent essence for next turn.</li>
+      <li><b>Shrines score.</b> At the start of your turn, each glowing shrine your creature stands on scores its number (1, 2 or 3). A <i>Keeper</i> scores double.</li>
+      <li><b>Summon.</b> Click a creature in your reserve, then one of your glowing spawn wells. Summoned creatures can move right away but can't attack until next turn (unless they have <i>Ambush</i>).</li>
+      <li><b>Move and attack.</b> Click a creature. Dots show where it can move (any direction, including diagonals). Red rings show enemies in range. Each creature may move then attack, or just attack. Attacking ends its activity.</li>
+      <li>Click <b>End turn</b> when done.</li>
+    </ol>
+    <h3>Combat dice</h3>
+    <p>The attacker rolls dark <b>attack dice</b> equal to its Attack. The defender rolls pale <b>defense dice</b> equal to its Defense. Damage = hits minus blocks. Each creature you defeat is worth 1 point.</p>
+    <div id="dice-legend" class="dice-legend"></div>
+    <p class="small">Eye on attack: if the creature has a <b>Lucid</b> power, it triggers instead of counting as a hit. Eye on defense: always 1 block (and triggers <i>Thorns</i>).</p>
+    <h3>The battlefield</h3>
+    <p><b>Shrines</b> (gold rings) score points. <b>Moonpools</b> give +1 defense die. <b>Dream crystals</b> block movement except for flyers. Walkers can pass through friends but not enemies.</p>
+    <h3>Abilities</h3>
+    <ul class="kwlist">
+      <li><b>Flying</b>: moves over creatures and crystal.</li>
+      <li><b>Guardian</b>: adjacent allies roll +1 defense die.</li>
+      <li><b>Inspire</b>: adjacent allies roll +1 attack die.</li>
+      <li><b>Dread</b>: adjacent enemies roll 1 fewer attack die.</li>
+      <li><b>Regrow</b>: heals 1 at the start of your turn.</li>
+      <li><b>Thorns</b>: an Eye rolled on defense against melee deals 1 damage back.</li>
+      <li><b>Keeper</b>: shrines held by this creature score double.</li>
+      <li><b>Blink</b>: teleports to any empty space within its speed.</li>
+      <li><b>Ambush</b>: may attack on the turn it is summoned.</li>
+      <li><b>Lucid</b> powers (on an attack Eye): extra hits, pierce blocks, heal, Daze (target skips its next turn), or push.</li>
+    </ul>
+    <h3>Armies</h3>
+    <p>Armies cost up to <b>40 points</b>, with at most 14 creatures and 3 copies of any one. Build them in the Army Builder. They save in this browser, and you can export them to a file to share or back up.</p>
+  </div>
+</div>
+
+<!-- GAME OVER -->
+<div id="modal-over" class="modal">
+  <div class="modal-box over">
+    <h2 id="over-title"></h2>
+    <p id="over-text"></p>
+    <div class="over-btns"><button id="btn-rematch" class="btn primary">Play again</button><button class="btn" data-go="menu">Main menu</button></div>
+  </div>
+</div>
+
+<script src="js/data.js"></script>
+<script src="js/game.js"></script>
+<script src="js/dice.js"></script>
+<script src="js/render.js"></script>
+<script src="js/ai.js"></script>
+<script src="js/builder.js"></script>
+<script src="js/main.js"></script>
+</body>
+</html>
